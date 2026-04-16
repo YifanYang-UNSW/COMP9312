@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Machine Learning Interactive Demo</title>
+
+<style>
+  :root {
+    --bg: #f7f7fb;
+    --card: #ffffff;
+    --border: #d9d9e3;
+    --text: #111827;
+    --muted: #6b7280;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  h1 {
+    text-align: center;
+    margin: 20px 0 8px;
+    font-size: 28px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding: 0 16px;
+  }
+
+  .topbar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 16px 14px;
+    flex-wrap: wrap;
+  }
+
+  .topbar button {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #111827;
+    color: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .topbar button:hover { opacity: 0.92; }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(320px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  }
+
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 20px;
+  }
+
+  .network-wrap {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfbff 100%);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .network-title {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 8px 10px 0;
+  }
+
+  svg.network {
+    width: 100%;
+    height: 172px;
+    display: block;
+  }
+
+  .controls {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 92px 1fr 54px;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .row select,
+  .row input[type="range"] {
+    width: 100%;
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 8px 0 10px;
+  }
+
+  .acc {
+    font-weight: 700;
+    color: #0f766e;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+    display: block;
+    touch-action: none;
+  }
+
+  .legend {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .tag {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @media (max-width: 1100px) {
+    .wrap { grid-template-columns: 1fr; }
+  }
+</style>
+
+</head>
+<body>
+
+<h1>Machine Learning Interactive Demo</h1>
+
+<div class="subtitle">Drag the sliders to change the model. Drag any training or testing point in any panel to update the shared dataset everywhere. Use the top buttons to generate or clear shared test points.</div>
+
+<div class="topbar">
+  <button id="testAllBtn">Generate Test Points</button>
+  <button id="resetAllBtn">Reset Test Points</button>
+</div>
+
+<div class="wrap">
+  <div class="panel" id="panel1">
+    <h2>Perceptron</h2>
+    <div class="network-wrap">
+      <div class="network-title">Connection view</div>
+      <svg class="network" id="network1" viewBox="0 0 420 172" aria-label="Perceptron network visualization"></svg>
+    </div>
+    <div class="controls" id="controls1"></div>
+    <div class="meta">
+      <div>Mode: <span id="modeText1"></span></div>
+      <div class="acc" id="acc1">Accuracy: —</div>
+    </div>
+    <canvas id="canvas1" width="420" height="420"></canvas>
+    <div class="legend">Training points: <span class="tag" style="background:#ef4444"></span>Class 1 / <span class="tag" style="background:#3b82f6"></span>Class 0; testing points use the same colors with a green outline.</div>
+  </div>
+
+  <div class="panel" id="panel2">
+    <h2>Neural Network (Linear)</h2>
+    <div class="network-wrap">
+      <div class="network-title">Connection view</div>
+      <svg class="network" id="network2" viewBox="0 0 420 172" aria-label="Linear neural network visualization"></svg>
+    </div>
+    <div class="controls" id="controls2"></div>
+    <div class="meta">
+      <div>Mode: <span id="modeText2"></span></div>
+      <div class="acc" id="acc2">Accuracy: —</div>
+    </div>
+    <canvas id="canvas2" width="420" height="420"></canvas>
+    <div class="legend">This network stays linear when activation is removed from the hidden layer.</div>
+  </div>
+
+  <div class="panel" id="panel3">
+    <h2>Neural Network + Activation</h2>
+    <div class="network-wrap">
+      <div class="network-title">Connection view</div>
+      <svg class="network" id="network3" viewBox="0 0 420 172" aria-label="Activated neural network visualization"></svg>
+    </div>
+    <div class="controls" id="controls3"></div>
+    <div class="meta">
+      <div>Mode: <span id="modeText3"></span></div>
+      <div class="acc" id="acc3">Accuracy: —</div>
+    </div>
+    <canvas id="canvas3" width="420" height="420"></canvas>
+    <div class="legend">Switch between ReLU / Sigmoid / Tanh. All points are draggable here too, and changes sync to the other panels.</div>
+  </div>
+</div>
+
+<script>
+const RANGE = { 
+  xMin: -1.05,
+  xMax: 1.05, 
+  yMin: -1.15, 
+  yMax: 1.15 
+};
+
+const TOL = 0.12;
+
+function byId(id) {
+  return document.getElementById(id); 
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v)); 
+}
+
+function linspace(a, b, n) {
+  if (n === 1) {
+    return [a];
+  }
+
+  const step = (b - a) / (n - 1);
+  return Array.from({ length: n }, (_, i) => a + i * step);
+}
+function fmt(v) { return Number(v).toFixed(2); }
+
+function makeSharedTrain() {
+  const xs = linspace(-0.95, 0.95, 8);
+  const pts = [];
+
+  xs.forEach((x, i) => {
+    const b = 0.60 * x * x - 0.10;
+    pts.push({ x, y: b - (0.20 + 0.015 * (i % 3)), label: 0 });
+    pts.push({ x, y: b + (0.20 + 0.015 * ((i + 1) % 3)), label: 1 });
+  });
+
+  return pts;
+}
+
+function generateTestPointsFromTraining(trainPoints) {
+  const generated = [];
+
+  trainPoints.forEach((pt, i) => {
+    const count = 1 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < count; k++) {
+      const dx = (Math.random() - 0.5) * 0.18;
+      const dy = (Math.random() - 0.5) * 0.18;
+      generated.push({
+        x: clamp(pt.x + dx, RANGE.xMin, RANGE.xMax),
+        y: clamp(pt.y + dy, RANGE.yMin, RANGE.yMax),
+        label: pt.label
+      });
+    }
+  });
+
+  return generated;
+}
+
+const sharedData = {
+  train: makeSharedTrain(),
+  test: []
+};
+
+function actFn(name, z) {
+  if (name === 'relu') {
+    return Math.max(0, z);
+  }
+
+  if (name === 'sigmoid') {
+    return 1 / (1 + Math.exp(-z));
+  }
+
+  if (name === 'tanh') {
+    return Math.tanh(z);
+  }
+
+  return z;
+}
+
+function weightLineColor(weight) {
+  const w = clamp(weight, -3, 3);
+  const alpha = Math.min(0.95, 0.22 + Math.abs(w) / 3 * 0.72);
+  return w >= 0 ? `rgba(34, 197, 94, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
+}
+
+function nodeFill(kind) {
+  if (kind === 'input') {
+    return '#dbeafe';
+  }
+
+  if (kind === 'hidden') {
+    return '#ede9fe';
+  }
+
+  if (kind === 'output') {
+    return '#dcfce7';
+  }
+
+  if (kind === 'bias') {
+    return '#fef3c7';
+  }
+
+  return '#e5e7eb';
+}
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, v);
+  }
+
+  return el;
+}
+
+function clearSvg(svg) {
+  while (svg.firstChild) {
+    svg.removeChild(svg.firstChild);
+  }
+}
+
+function perceptronScore(params, x, y, mode) {
+  const [w1, w2, b] = params;
+  const A = w1;
+  const B = w2;
+  const C = b;
+  if (mode === 'classification') {
+    return { score: A * x + B * y + C, A, B, C };
+  }
+  if (Math.abs(B) > 1e-6) {
+    return { score: -(A * x + C) / B, A, B, C };
+  }
+  if (Math.abs(A) > 1e-6) {
+    return { score: -C / A, A, B, C };
+  }
+  return { score: 0, A, B, C };
+}
+
+function nnScore(params, x, y, mode, activationName) {
+  const [a1, a2, b1, a3, a4, b2, w1, w2, b3] = params;
+
+  if (activationName === 'linear') {
+    const A = w1 * a1 + w2 * a3;
+    const B = w1 * a2 + w2 * a4;
+    const C = w1 * b1 + w2 * b2 + b3;
+    if (mode === 'classification') {
+      return { score: A * x + B * y + C, A, B, C };
+    }
+
+    if (Math.abs(B) > 1e-6) {
+      return { score: -(A * x + C) / B, A, B, C };
+    }
+
+    if (Math.abs(A) > 1e-6) {
+      return { score: -C / A, A, B, C };
+    }
+
+    return { score: 0, A, B, C };
+  }
+
+  const act = z => actFn(activationName, z);
+
+  if (mode === 'classification') {
+    const h1 = act(a1 * x + a2 * y + b1);
+    const h2 = act(a3 * x + a4 * y + b2);
+    return { score: w1 * h1 + w2 * h2 + b3 };
+  }
+
+  const h1 = act(a1 * x + b1);
+  const h2 = act(a3 * x + b2);
+
+  return { score: w1 * h1 + w2 * h2 + b3 };
+}
+
+function activationCurve(params, x, activationName) {
+  const [a1, a2, b1, a3, a4, b2, w1, w2, b3] = params;
+  const act = z => actFn(activationName, z);
+  const h1 = act((a1 + a2) * x + b1);
+  const h2 = act((a3 + a4) * x + b2);
+
+  return w1 * h1 + w2 * h2 + b3;
+}
+
+function toCanvasX(x, w, xMin, xMax) { 
+  return (x - xMin) / (xMax - xMin) * w; 
+}
+
+function toCanvasY(y, h, yMin, yMax) { 
+  return h - (y - yMin) / (yMax - yMin) * h; 
+}
+
+function fromCanvasX(px, w, xMin, xMax) { 
+  return xMin + (px / w) * (xMax - xMin); 
+}
+
+function fromCanvasY(py, h, yMin, yMax) { 
+  return yMax - (py / h) * (yMax - yMin); 
+}
+
+function drawGrid(ctx, w, h, xMin, xMax, yMin, yMax) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#eef2ff';
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 10; i++) {
+    const x = (w / 10) * i;
+    const y = (h / 10) * i;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  const x0 = toCanvasX(0, w, xMin, xMax);
+  const y0 = toCanvasY(0, h, yMin, yMax);
+
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(w, y0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, h); ctx.stroke();
+}
+
+function drawPoint(ctx, x, y, fillColor, w, h, xMin, xMax, yMin, yMax, r = 5, fill = true, stroke = '#ffffff', lineWidth = 2) {
+  const cx = toCanvasX(x, w, xMin, xMax);
+  const cy = toCanvasY(y, h, yMin, yMax);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+
+  if (fill) {
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.stroke();
+}
+
+function drawPolyline(ctx, pts, color, w, h, xMin, xMax, yMin, yMax, width = 2.5) {
+  if (!pts.length) {
+    return;
+  }
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  let started = false;
+
+  for (const p of pts) {
+    if (p.x < xMin || p.x > xMax || p.y < yMin || p.y > yMax) continue;
+    const cx = toCanvasX(p.x, w, xMin, xMax);
+    const cy = toCanvasY(p.y, h, yMin, yMax);
+    if (!started) { 
+      ctx.moveTo(cx, cy); started = true; 
+    } else { 
+      ctx.lineTo(cx, cy); 
+    }
+  }
+
+  ctx.stroke();
+}
+
+function drawBackgroundClassification(ctx, modelFn, w, h, xMin, xMax, yMin, yMax) {
+  const step = 0.04;
+
+  for (let x = xMin; x < xMax; x += step) {
+    for (let y = yMin; y < yMax; y += step) {
+      const cx = toCanvasX(x, w, xMin, xMax);
+      const cy = toCanvasY(y + step, h, yMin, yMax);
+      const score = modelFn(x + step / 2, y + step / 2);
+
+      ctx.fillStyle = score >= 0 ? 'rgba(248,113,113,0.12)' : 'rgba(59,130,246,0.12)';
+      ctx.fillRect(cx, cy, toCanvasX(x + step, w, xMin, xMax) - cx + 0.5, toCanvasY(y, h, yMin, yMax) - cy + 0.5);
+    }
+  }
+}
+
+function boundaryLine(A, B, C, xMin, xMax) {
+  const pts = [];
+
+  if (Math.abs(B) > 1e-6) {
+    for (const x of linspace(xMin, xMax, 240)) pts.push({ x, y: -(A * x + C) / B });
+  } else if (Math.abs(A) > 1e-6) {
+    const x = -C / A;
+    pts.push({ x, y: RANGE.yMin - 0.1 }, { x, y: RANGE.yMax + 0.1 });
+  }
+
+  return pts;
+}
+
+function regressionCurve(modelFn, xMin, xMax) {
+  return linspace(xMin, xMax, 240).map(x => ({ x, y: modelFn(x, 0) }));
+}
+
+function boundaryColorFromWeights(weights) {
+  return weightLineColor(weights.reduce((s, v) => s + v, 0) / weights.length);
+}
+
+const panels = {
+  1: { canvas: byId('canvas1'), ctx: byId('canvas1').getContext('2d'), mode: 'classification', act: 'linear', acc: null, params: [0.80, -1.20, 0.02], sliders: [ { label: 'x1 weight', min: -2, max: 2, step: 0.01, value: 0.80 }, { label: 'x2 weight', min: -2, max: 2, step: 0.01, value: -1.20 }, { label: 'bias', min: -1.5, max: 1.5, step: 0.01, value: 0.02 } ] },
+  2: { canvas: byId('canvas2'), ctx: byId('canvas2').getContext('2d'), mode: 'classification', act: 'linear', acc: null, params: [0.90, 0.20, 0.10, -1.00, 0.90, -0.15, 1.20, -1.10, 0.10], sliders: [ { label: 'x1→h1', min: -3, max: 3, step: 0.01, value: 0.90 }, { label: 'x2→h1', min: -3, max: 3, step: 0.01, value: 0.20 }, { label: 'b1', min: -2, max: 2, step: 0.01, value: 0.10 }, { label: 'x1→h2', min: -3, max: 3, step: 0.01, value: -1.00 }, { label: 'x2→h2', min: -3, max: 3, step: 0.01, value: 0.90 }, { label: 'b2', min: -2, max: 2, step: 0.01, value: -0.15 }, { label: 'h1→y', min: -3, max: 3, step: 0.01, value: 1.20 }, { label: 'h2→y', min: -3, max: 3, step: 0.01, value: -1.10 }, { label: 'b3', min: -2, max: 2, step: 0.01, value: 0.10 } ] },
+  3: { canvas: byId('canvas3'), ctx: byId('canvas3').getContext('2d'), mode: 'classification', act: 'tanh', acc: null, params: [0.90, 0.20, 0.10, -1.00, 0.90, -0.15, 1.20, -1.10, 0.10], sliders: [ { label: 'x1→h1', min: -3, max: 3, step: 0.01, value: 0.90 }, { label: 'x2→h1', min: -3, max: 3, step: 0.01, value: 0.20 }, { label: 'b1', min: -2, max: 2, step: 0.01, value: 0.10 }, { label: 'x1→h2', min: -3, max: 3, step: 0.01, value: -1.00 }, { label: 'x2→h2', min: -3, max: 3, step: 0.01, value: 0.90 }, { label: 'b2', min: -2, max: 2, step: 0.01, value: -0.15 }, { label: 'h1→y', min: -3, max: 3, step: 0.01, value: 1.20 }, { label: 'h2→y', min: -3, max: 3, step: 0.01, value: -1.10 }, { label: 'b3', min: -2, max: 2, step: 0.01, value: 0.10 } ] }
+};
+
+function updateModeText(panelId) {
+  byId('modeText' + panelId).textContent = panels[panelId].mode;
+}
+
+function refreshAll() {
+  [1, 2, 3].forEach(id => {
+    renderPanel(id);
+    drawNetwork(id);
+    updateAccuracy(id);
+  });
+}
+
+function buildControls(panelId) {
+  const p = panels[panelId];
+  const host = byId('controls' + panelId);
+  host.innerHTML = '';
+
+  const modeRow = document.createElement('div');
+  modeRow.className = 'row';
+  modeRow.innerHTML = `
+    <label>Mode</label>
+    <select id="mode${panelId}">
+      <option value="classification">classification</option>
+      <option value="regression">regression</option>
+    </select>
+    <span></span>`;
+  host.appendChild(modeRow);
+
+  if (panelId === 3) {
+    const actRow = document.createElement('div');
+    actRow.className = 'row';
+    actRow.innerHTML = `
+      <label>Activation</label>
+      <select id="act${panelId}">
+        <option value="relu">ReLU</option>
+        <option value="sigmoid">Sigmoid</option>
+        <option value="tanh" selected>Tanh</option>
+      </select>
+      <span></span>`;
+    host.appendChild(actRow);
+  }
+
+  p.sliders.forEach((s, idx) => {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <label>${s.label}</label>
+      <input type="range" id="p${panelId}_${idx}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.value}">
+      <span id="v${panelId}_${idx}">${fmt(s.value)}</span>`;
+    host.appendChild(row);
+  });
+
+  byId('mode' + panelId).addEventListener('input', () => {
+    p.mode = byId('mode' + panelId).value;
+    updateModeText(panelId);
+    refreshAll();
+  });
+
+  if (panelId === 3) {
+    byId('act3').addEventListener('input', () => {
+      p.act = byId('act3').value;
+      refreshAll();
+    });
+  }
+
+  p.sliders.forEach((_, idx) => {
+    byId(`p${panelId}_${idx}`).addEventListener('input', e => {
+      p.params[idx] = parseFloat(e.target.value);
+      byId(`v${panelId}_${idx}`).textContent = fmt(p.params[idx]);
+      refreshAll();
+    });
+  });
+
+  updateModeText(panelId);
+}
+
+function nearestPoint(points, x, y, threshold = 0.10) {
+  let best = -1;
+  let bestD = Infinity;
+  points.forEach((pt, i) => {
+    const d = Math.hypot(pt.x - x, pt.y - y);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return bestD <= threshold ? best : -1;
+}
+
+function setupDragging(panelId) {
+  const canvas = panels[panelId].canvas;
+  const state = { active: false, index: -1, setName: '' };
+
+  function pointerToData(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const px = (evt.clientX - rect.left) * (canvas.width / rect.width);
+    const py = (evt.clientY - rect.top) * (canvas.height / rect.height);
+    return {
+      x: fromCanvasX(px, canvas.width, RANGE.xMin, RANGE.xMax),
+      y: fromCanvasY(py, canvas.height, RANGE.yMin, RANGE.yMax)
+    };
+  }
+
+  canvas.addEventListener('pointerdown', evt => {
+    const pos = pointerToData(evt);
+    const trainIdx = nearestPoint(sharedData.train, pos.x, pos.y, 0.10);
+    const testIdx = trainIdx === -1 ? nearestPoint(sharedData.test, pos.x, pos.y, 0.10) : -1;
+    if (trainIdx === -1 && testIdx === -1) {
+      return;
+    }
+
+    state.active = true;
+    state.index = trainIdx !== -1 ? trainIdx : testIdx;
+    state.setName = trainIdx !== -1 ? 'train' : 'test';
+    canvas.setPointerCapture(evt.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', evt => {
+    if (!state.active) {
+      return;
+    }
+    const pos = pointerToData(evt);
+    const set = sharedData[state.setName];
+    const pt = set[state.index];
+    
+    pt.x = clamp(pos.x, RANGE.xMin, RANGE.xMax);
+    pt.y = clamp(pos.y, RANGE.yMin, RANGE.yMax);
+    refreshAll();
+  });
+
+  function stop() {
+    state.active = false;
+    state.index = -1;
+    state.setName = '';
+  }
+
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
+  canvas.addEventListener('pointerleave', stop);
+}
+
+function drawNetwork(panelId) {
+  const p = panels[panelId];
+  const svg = byId('network' + panelId);
+  clearSvg(svg);
+
+  const R = 18;
+  const X = { left: 72, mid: 210, right: 348 };
+  const Y = { top: 46, bottom: 96, center: 71, bias: 132 };
+
+  function addNode(cx, cy, label, kind) {
+    const g = svgEl('g');
+    g.appendChild(svgEl('circle', { cx, cy, r: R, fill: nodeFill(kind), stroke: '#111827', 'stroke-width': 1.2 }));
+    const text = svgEl('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-size': '11', 'font-family': 'Arial, Helvetica, sans-serif', fill: '#111827' });
+    text.textContent = label;
+    g.appendChild(text);
+    svg.appendChild(g);
+  }
+
+  function addLine(x1, y1, x2, y2, weight, dashed = false) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const sx = x1 + (dx / len) * R;
+    const sy = y1 + (dy / len) * R;
+    const ex = x2 - (dx / len) * R;
+    const ey = y2 - (dy / len) * R;
+    svg.appendChild(svgEl('line', {
+      x1: sx, y1: sy, x2: ex, y2: ey,
+      stroke: weightLineColor(weight),
+      'stroke-width': 5,
+      'stroke-linecap': 'round',
+      'stroke-dasharray': dashed ? '7 5' : '0'
+    }));
+  }
+
+  if (panelId === 1) {
+    const [w1, w2, b] = p.params;
+    addLine(X.left, Y.top, X.mid, Y.center, w1);
+    addLine(X.left, Y.bottom, X.mid, Y.center, w2);
+    addLine(136, Y.bias, X.mid, Y.center, b, true);
+    addLine(X.mid, Y.center, X.right, Y.center, 1);
+    addNode(X.left, Y.top, 'x1', 'input');
+    addNode(X.left, Y.bottom, 'x2', 'input');
+    addNode(136, Y.bias, 'b', 'bias');
+    addNode(X.mid, Y.center, 'P', 'output');
+    addNode(X.right, Y.center, 'y', 'output');
+  }
+
+  if (panelId === 2 || panelId === 3) {
+    const [a1, a2, , a3, a4, , w1, w2] = p.params;
+    addLine(X.left, Y.top, X.mid, Y.top, a1);
+    addLine(X.left, Y.bottom, X.mid, Y.top, a2);
+    addLine(X.left, Y.top, X.mid, Y.bottom, a3);
+    addLine(X.left, Y.bottom, X.mid, Y.bottom, a4);
+    addLine(X.mid, Y.top, X.right, Y.center, w1);
+    addLine(X.mid, Y.bottom, X.right, Y.center, w2);
+    addNode(X.left, Y.top, 'x1', 'input');
+    addNode(X.left, Y.bottom, 'x2', 'input');
+    addNode(X.mid, Y.top, 'h1', 'hidden');
+    addNode(X.mid, Y.bottom, 'h2', 'hidden');
+    addNode(X.right, Y.center, 'y', 'output');
+  }
+
+  const footer = svgEl('text', { x: 210, y: 166, 'text-anchor': 'middle', 'font-size': '11', fill: '#6b7280', 'font-family': 'Arial, Helvetica, sans-serif' });
+  footer.textContent = 'Green: positive weight   Red: negative weight';
+  svg.appendChild(footer);
+}
+
+function renderPanel(panelId) {
+  const p = panels[panelId];
+  const ctx = p.ctx;
+  const w = p.canvas.width;
+  const h = p.canvas.height;
+  const train = sharedData.train;
+  const test = sharedData.test;
+
+  drawGrid(ctx, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax);
+
+  if (panelId === 1) {
+    const color = boundaryColorFromWeights(p.params);
+    if (p.mode === 'classification') {
+      const model = (x, y) => perceptronScore(p.params, x, y, p.mode).score;
+      const { A, B, C } = perceptronScore(p.params, 0, 0, p.mode);
+      drawBackgroundClassification(ctx, model, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax);
+      drawPolyline(ctx, boundaryLine(A, B, C, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#22c55e', 2.5));
+    } else {
+      const { A, B, C } = perceptronScore(p.params, 0, 0, 'classification');
+      drawPolyline(ctx, boundaryLine(A, B, C, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#111827', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#22c55e', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#ffffff', 2));
+    }
+  }
+
+  if (panelId === 2) {
+    const color = boundaryColorFromWeights([p.params[0], p.params[1], p.params[3], p.params[4], p.params[6], p.params[7]]);
+    if (p.mode === 'classification') {
+      const model = (x, y) => nnScore(p.params, x, y, p.mode, 'linear').score;
+      const { A, B, C } = nnScore(p.params, 0, 0, p.mode, 'linear');
+      drawBackgroundClassification(ctx, model, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax);
+      drawPolyline(ctx, boundaryLine(A, B, C, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#22c55e', 2.5));
+    } else {
+      const { A, B, C } = nnScore(p.params, 0, 0, 'classification', 'linear');
+      drawPolyline(ctx, boundaryLine(A, B, C, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#111827', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#22c55e', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#ffffff', 2));
+    }
+  }
+
+  if (panelId === 3) {
+    const color = boundaryColorFromWeights([p.params[6], p.params[7], p.params[8]]);
+    const curveFn = x => activationCurve(p.params, x, p.act);
+    if (p.mode === 'classification') {
+      const model = (x, y) => y - curveFn(x);
+      drawBackgroundClassification(ctx, model, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax);
+      drawPolyline(ctx, regressionCurve(curveFn, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, pt.label ? '#ef4444' : '#3b82f6', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#22c55e', 2.5));
+    } else {
+      drawPolyline(ctx, regressionCurve(curveFn, RANGE.xMin, RANGE.xMax), color, w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 4);
+      train.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#111827', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 5));
+      test.forEach(pt => drawPoint(ctx, pt.x, pt.y, '#22c55e', w, h, RANGE.xMin, RANGE.xMax, RANGE.yMin, RANGE.yMax, 6, true, '#ffffff', 2));
+    }
+  }
+}
+
+function updateAccuracy(panelId) {
+  const p = panels[panelId];
+  const test = sharedData.test;
+
+  if (!test.length) {
+    p.acc = null;
+    byId('acc' + panelId).textContent = 'Accuracy: —';
+    return;
+  }
+
+  let correct = 0;
+  if (p.mode === 'classification') {
+    test.forEach(pt => {
+      let score;
+      if (panelId === 1) score = perceptronScore(p.params, pt.x, pt.y, p.mode).score;
+      else if (panelId === 2) score = nnScore(p.params, pt.x, pt.y, p.mode, 'linear').score;
+      else score = pt.y - activationCurve(p.params, pt.x, p.act);
+      if ((score >= 0 ? 1 : 0) === pt.label) correct++;
+    });
+    p.acc = (correct / test.length * 100).toFixed(1);
+    byId('acc' + panelId).textContent = `Accuracy: ${p.acc}%`;
+  } else {
+    if (panelId === 1) {
+      const { A, B, C } = perceptronScore(p.params, 0, 0, 'classification');
+      test.forEach(pt => {
+        if (Math.abs(B) > 1e-6) {
+          const predY = -(A * pt.x + C) / B;
+          if (Math.abs(predY - pt.y) <= TOL) correct++;
+        } else if (Math.abs(A) > 1e-6) {
+          const predX = -C / A;
+          if (Math.abs(pt.x - predX) <= TOL) correct++;
+        }
+      });
+    } else if (panelId === 2) {
+      const { A, B, C } = nnScore(p.params, 0, 0, 'classification', 'linear');
+      test.forEach(pt => {
+        if (Math.abs(B) > 1e-6) {
+          const predY = -(A * pt.x + C) / B;
+          if (Math.abs(predY - pt.y) <= TOL) correct++;
+        } else if (Math.abs(A) > 1e-6) {
+          const predX = -C / A;
+          if (Math.abs(pt.x - predX) <= TOL) correct++;
+        }
+      });
+    } else {
+      test.forEach(pt => {
+        const predY = activationCurve(p.params, pt.x, p.act);
+        if (Math.abs(predY - pt.y) <= TOL) correct++;
+      });
+    }
+    p.acc = (correct / test.length * 100).toFixed(1);
+    byId('acc' + panelId).textContent = `Accuracy: ${p.acc}% (|error| ≤ ${TOL})`;
+  }
+}
+
+function refreshAll() {
+  [1, 2, 3].forEach(id => {
+    renderPanel(id);
+    drawNetwork(id);
+    updateAccuracy(id);
+  });
+}
+
+function regenerateTests() {
+  sharedData.test = generateTestPointsFromTraining(sharedData.train);
+  refreshAll();
+}
+
+function clearTests() {
+  sharedData.test = [];
+  refreshAll();
+}
+
+byId('testAllBtn').addEventListener('click', regenerateTests);
+byId('resetAllBtn').addEventListener('click', clearTests);
+
+function initPanel(panelId) {
+  buildControls(panelId);
+  setupDragging(panelId);
+  renderPanel(panelId);
+  drawNetwork(panelId);
+  updateAccuracy(panelId);
+}
+
+initPanel(1);
+initPanel(2);
+initPanel(3);
+</script>
+</body>
+</html>
